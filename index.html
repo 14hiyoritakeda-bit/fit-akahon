@@ -102,7 +102,7 @@ td.memo{color:var(--sub);font-size:13px;max-width:200px}
 
 <script>
 const KEY='akahon:v1';
-const AL={u:['大学名','大学','university'],f:['学部','学部・学科','学科','faculty'],y:['年度','収録年度','収録年','years'],l:['場所','保管場所','置き場所','本棚','location'],m:['メモ','備考','memo']};
+const AL={u:['大学名','大学','university'],f:['学部','学部学科','学部・学科','学科','faculty'],y:['年度','年','収録年度','収録年','years'],l:['場所','保管場所','置き場所','本棚','location'],m:['メモ','備考','memo']};
 let rows=[];try{rows=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){rows=[]}
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(e){}};
