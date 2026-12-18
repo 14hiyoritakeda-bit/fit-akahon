@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>赤本管理</title>
+<meta name="claude:search" content="CSVを読み込んで大学入試の過去問題集（赤本）の取り組み状況を管理するアプリ。大学・学部・収録年度・状態・得点率を一覧で検索、並べ替え、編集できる。進捗の集計バー付き。ブラウザ内に保存される。Excel読み込み対応の蔵書・学習進捗トラッカーに近い。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f4f5f7;--surf:#fff;--ink:#1c2030;--sub:#667085;--line:#dfe2e8;--red:#b3262d;--redbg:#fbeaea;--ok:#23704f;--okbg:#e3f3ea;--mid:#8a5a00;--midbg:#fdf1d6;--none:#667085;--nonebg:#eceef2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161c;--surf:#1d2027;--ink:#eceef3;--sub:#9aa1b0;--line:#323644;--red:#ef6b72;--redbg:#3a2224;--ok:#6fd3a3;--okbg:#1d3328;--mid:#f0c25c;--midbg:#392f16;--none:#9aa1b0;--nonebg:#2a2d37}}
+:root[data-theme="dark"]{--bg:#14161c;--surf:#1d2027;--ink:#eceef3;--sub:#9aa1b0;--line:#323644;--red:#ef6b72;--redbg:#3a2224;--ok:#6fd3a3;--okbg:#1d3328;--mid:#f0c25c;--midbg:#392f16;--none:#9aa1b0;--nonebg:#2a2d37}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:26px;margin:0;letter-spacing:.04em;display:flex;align-items:center;gap:12px}
+h1::before{content:"";width:14px;height:30px;background:var(--red);border-radius:2px}
+.lead{color:var(--sub);margin:6px 0 20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+button{border:1px solid var(--line);background:var(--surf);padding:7px 14px;border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--red)}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button.danger{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--surf);border-radius:6px;padding:7px 10px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;background:var(--surf);margin-bottom:16px}
+.drop.on{border-color:var(--red);background:var(--redbg)}
+.drop p{margin:4px 0;color:var(--sub);font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;margin-bottom:8px}
+.stats b{font-size:28px;line-height:1}
+.stats span{color:var(--sub);font-size:13px;display:block}
+.prog{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--nonebg);margin-bottom:20px}
+.prog i{display:block}
+.wrap{overflow-x:auto;background:var(--surf);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--sub);font-weight:500;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n{font-weight:700}
+td.memo{color:var(--sub);font-size:13px;max-width:200px}
+.st{border-radius:999px;padding:3px 10px;font-size:13px;border:0;font-weight:500}
+.s0{background:var(--nonebg);color:var(--none)}.s1{background:var(--midbg);color:var(--mid)}.s2{background:var(--okbg);color:var(--ok)}
+.act{white-space:nowrap}.act button{padding:3px 9px;font-size:13px}
+.empty{padding:36px 16px;text-align:center;color:var(--sub)}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.panel textarea{width:100%;height:150px;font-family:monospace;font-size:13px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.form{background:var(--surf);border-radius:12px;padding:20px;width:100%;max-width:460px;max-height:100%;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form h2{grid-column:1/-1;margin:0 0 4px;font-size:18px}
+.form label{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:3px}
+.form .w{grid-column:1/-1}.form .btns{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+.msg{font-size:14px;margin:0 0 12px;color:var(--red)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>赤本管理</h1>
+<p class="lead">CSVを読み込んで、志望校ごとの取り組み状況を一覧で管理します。データはこのブラウザに保存されます。</p>
+
+<div class="drop" id="drop">
+  <p><b>CSVファイルをここにドロップ</b>、または</p>
+  <div class="bar" style="justify-content:center;margin:8px 0">
+    <button class="main" id="pick">CSVを選ぶ</button>
+    <button id="sample">サンプルを読み込む</button>
+    <button id="paste">貼り付けて読み込む</button>
+  </div>
+  <label style="font-size:14px"><input type="radio" name="mode" value="append" checked> 今ある一覧に追加</label>
+  <label style="font-size:14px;margin-left:12px"><input type="radio" name="mode" value="replace"> 一覧を置き換える</label>
+  <p>列名: 大学名 / 学部 / 年度 / 場所 / メモ（Excelの文字コードにも対応）</p>
+  <input type="file" id="file" accept=".csv,text/csv,.txt" hidden>
+</div>
+<p class="msg" id="msg" hidden></p>
+<div class="panel" id="pastebox" hidden>
+  <textarea id="pastearea" placeholder="CSVの中身をここに貼り付け"></textarea>
+  <div class="bar" style="margin:8px 0 0"><button class="main" id="pastego">読み込む</button><button id="pastex">閉じる</button></div>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="bar">
+  <input id="q" type="search" placeholder="大学・学部・科目で検索" style="flex:1;min-width:180px">
+  <select id="so"><option value="">追加順</option><option value="u">大学名順</option><option value="y">年度順</option><option value="l">場所順</option></select>
+  <button class="main" id="add">＋ 追加</button>
+  <button id="exp">CSVを書き出す</button>
+</div>
+<div class="panel" id="expbox" hidden>
+  <textarea id="exparea" readonly></textarea>
+  <div class="bar" style="margin:8px 0 0"><button class="main" id="expcopy">コピー</button><button id="expx">閉じる</button><span id="expmsg" style="color:var(--sub);font-size:13px"></span></div>
+</div>
+
+<div class="wrap"><table>
+<thead><tr><th>大学</th><th>学部</th><th>年度</th><th>場所</th><th>メモ</th><th></th></tr></thead>
+<tbody id="tb"></tbody></table>
+<div class="empty" id="empty" hidden>まだ赤本がありません。CSVを読み込むか、「追加」から登録してください。</div></div>
+</main>
+
+<div class="ov" id="ov" hidden><div class="form" id="form"></div></div>
+
+<script>
+const KEY='akahon:v1';
+const AL={u:['大学名','大学','university'],f:['学部','学部・学科','学科','faculty'],y:['年度','収録年度','収録年','years'],l:['場所','保管場所','置き場所','本棚','location'],m:['メモ','備考','memo']};
+let rows=[];try{rows=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){rows=[]}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+function say(t,ok){const m=$('msg');m.textContent=t;m.hidden=!t;m.style.color=ok?'var(--ok)':'var(--red)'}
+
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const out=[];let row=[],f='',q=false;
+for(let i=0;i<t.length;i++){const c=t[i];
+if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+else if(c==='"')q=true;else if(c===','){row.push(f);f=''}
+else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}
+else f+=c}
+if(f!==''||row.length){row.push(f);out.push(row)}
+return out.filter(r=>r.some(x=>x.trim()!==''))}
+
+function importText(text){
+const tb=parseCSV(text);if(tb.length<2){say('データ行が見つかりません。1行目に列名、2行目以降にデータを入れてください。');return}
+const head=tb[0].map(h=>h.trim().toLowerCase()),idx={};
+for(const k in AL){idx[k]=head.findIndex(h=>AL[k].some(a=>a.toLowerCase()===h))}
+if(idx.u<0){say('「大学名」列が見つかりません。1行目の列名を確認してください。');return}
+const g=(r,k)=>idx[k]>=0?(r[idx[k]]||'').trim():'';
+const add=tb.slice(1).map(r=>({id:uid(),u:g(r,'u'),f:g(r,'f'),y:g(r,'y'),l:g(r,'l'),m:g(r,'m')})).filter(r=>r.u);
+const rep=document.querySelector('input[name=mode]:checked').value==='replace';
+rows=rep?add:rows.concat(add);save();render();
+say(add.length+'件を読み込みました。',true)}
+
+async function readFile(file){const buf=await file.arrayBuffer();let t;
+try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('shift_jis').decode(buf)}
+importText(t)}
+
+const SAMPLE='大学名,学部,年度,場所,メモ\n東京大学,文科一類,2015-2024,本棚A-1,\n京都大学,総合人間学部,2014-2023,本棚A-2,背表紙が傷んでいる\n早稲田大学,政治経済学部,2016-2025,本棚B-1,"2冊あり、片方は書き込み有"\n大阪大学,工学部,2017-2024,机の引き出し,';
+$('sample').onclick=()=>importText(SAMPLE);
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{if(e.target.files[0])readFile(e.target.files[0]);e.target.value=''};
+const dr=$('drop');
+['dragover','dragenter'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.add('on')}));
+['dragleave','drop'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.remove('on')}));
+dr.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+$('paste').onclick=()=>{$('pastebox').hidden=false;$('pastearea').focus()};
+$('pastex').onclick=()=>$('pastebox').hidden=true;
+$('pastego').onclick=()=>{importText($('pastearea').value);$('pastearea').value='';$('pastebox').hidden=true};
+
+function view(){const q=$('q').value.trim().toLowerCase(),so=$('so').value;
+let v=rows.filter(r=>!q||[r.u,r.f,r.l,r.m,r.y].join(' ').toLowerCase().includes(q));
+if(so==='u')v=[...v].sort((a,b)=>a.u.localeCompare(b.u,'ja'));
+if(so==='y')v=[...v].sort((a,b)=>String(b.y||'').localeCompare(String(a.y||'')));
+if(so==='l')v=[...v].sort((a,b)=>String(a.l||'').localeCompare(String(b.l||''),'ja'));
+return v}
+
+function render(){
+const n=rows.length;
+$('stats').innerHTML=`<div><b>${n}</b><span>登録冊数</span></div><div><b>${new Set(rows.map(r=>r.u)).size}</b><span>大学数</span></div>`;
+const v=view();$('empty').hidden=v.length>0;
+if(!v.length&&n)$('empty').textContent='条件に合う赤本がありません。';else if(!n)$('empty').textContent='まだ赤本がありません。CSVを読み込むか、「追加」から登録してください。';
+$('tb').innerHTML=v.map(r=>`<tr data-id="${r.id}"><td class="n">${esc(r.u)}</td><td>${esc(r.f)}</td><td>${esc(r.y)}</td><td>${esc(r.l)}</td><td class="memo">${esc(r.m)}</td>
+<td class="act"><button data-a="ed">編集</button> <button class="danger" data-a="del">削除</button></td></tr>`).join('')}
+
+let delId=null;
+$('tb').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('tr').dataset.id;
+if(a==='ed')openForm(id);
+if(a==='del'){if(delId===id){rows=rows.filter(x=>x.id!==id);delId=null;save();render()}else{delId=id;e.target.textContent='本当に削除';setTimeout(()=>{if(delId===id){delId=null;e.target.textContent='削除'}},3000)}}});
+['q','so'].forEach(i=>$(i).addEventListener('input',render));
+
+function openForm(id){const r=rows.find(x=>x.id===id)||{u:'',f:'',y:'',l:'',m:''};
+$('form').innerHTML=`<h2>${id?'赤本を編集':'赤本を追加'}</h2>
+<label class="w">大学名<input id="f_u" value="${esc(r.u)}"></label><label>学部<input id="f_f" value="${esc(r.f)}"></label><label>収録年度<input id="f_y" value="${esc(r.y)}"></label>
+<label class="w">場所<input id="f_l" value="${esc(r.l)}" placeholder="例：本棚A-1"></label>
+<label class="w">メモ<textarea id="f_m" rows="2">${esc(r.m)}</textarea></label>
+<div class="btns"><button id="f_x">キャンセル</button><button class="main" id="f_ok">保存</button></div>`;
+$('ov').hidden=false;$('f_u').focus();
+$('f_x').onclick=()=>$('ov').hidden=true;
+$('f_ok').onclick=()=>{const u=$('f_u').value.trim();if(!u){$('f_u').focus();return}
+const d={u,f:$('f_f').value.trim(),y:$('f_y').value.trim(),l:$('f_l').value.trim(),m:$('f_m').value.trim()};
+if(id)Object.assign(rows.find(x=>x.id===id),d);else rows.push({id:uid(),...d});
+save();render();$('ov').hidden=true}}
+$('add').onclick=()=>openForm(null);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').hidden=true});
+
+$('exp').onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+$('exparea').value=['大学名,学部,年度,場所,メモ',...rows.map(r=>[r.u,r.f,r.y,r.l,r.m].map(q).join(','))].join('\n');
+$('expbox').hidden=false;$('expmsg').textContent='コピーして、スプレッドシートやテキストファイルに貼り付けてください。'};
+$('expx').onclick=()=>$('expbox').hidden=true;
+$('expcopy').onclick=async()=>{const a=$('exparea');a.select();let ok=false;
+try{await navigator.clipboard.writeText(a.value);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(_){}}
+$('expmsg').textContent=ok?'コピーしました。':'自動コピーできませんでした。選択済みの内容を手動でコピーしてください。'};
+render();
+</script>
+</body>
+</html>
